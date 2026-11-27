@@ -26,6 +26,7 @@ import java.nio.ByteOrder;
 import java.util.Arrays;
 
 import org.telegram.messenger.FileLog;
+import org.telegram.messenger.voip.InternalAudioCaptureManager;
 import org.telegram.messenger.voip.VideoCapturerDevice;
 import org.webrtc.Logging;
 import org.webrtc.ThreadUtils;
@@ -168,6 +169,34 @@ public class WebRtcAudioRecord {
       long lastTime = System.nanoTime();
       while (keepAlive) {
         int bytesRead = audioRecord.read(byteBuffer, byteBuffer.capacity());
+        // Mix captured system audio playback into the microphone signal.
+        InternalAudioCaptureManager captureManager = InternalAudioCaptureManager.getInstance();
+        if (captureManager.isCapturing() && bytesRead > 0) {
+          byte[] captured = new byte[bytesRead];
+          int capturedBytes = captureManager.readCapturedAudio(captured, bytesRead);
+          if (capturedBytes > 0) {
+            boolean muteMic = captureManager.isMuteMicEnabled();
+            byteBuffer.position(0);
+            for (int a = 0; a + 1 < capturedBytes; a += 2) {
+              short micSample = byteBuffer.getShort(a);
+              short sysSample = (short) ((captured[a] & 0xff) | (captured[a + 1] << 8));
+              int mixed;
+              if (muteMic) {
+                mixed = sysSample;
+              } else {
+                mixed = micSample + sysSample;
+              }
+              if (mixed > 32767) {
+                mixed = 32767;
+              }
+              if (mixed < -32768) {
+                mixed = -32768;
+              }
+              byteBuffer.putShort(a, (short) mixed);
+            }
+            byteBuffer.position(0);
+          }
+        }
         int deviceBytesRead;
         if (deviceAudioRecord != null) {
           deviceBytesRead = deviceAudioRecord.read(deviceByteBuffer, deviceByteBuffer.capacity());

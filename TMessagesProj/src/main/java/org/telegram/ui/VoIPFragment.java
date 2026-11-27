@@ -141,6 +141,7 @@ public class VoIPFragment implements VoIPService.StateListener, NotificationCent
     private VoIpSwitchLayout bottomVideoBtn;
     private VoIpSwitchLayout bottomMuteBtn;
     private VoIPToggleButton bottomEndCallBtn;
+    private VoIpSwitchLayout bottomCaptureBtn;
     private final VoIPBackgroundProvider backgroundProvider = new VoIPBackgroundProvider();
 
     private ViewGroup fragmentView;
@@ -1031,6 +1032,13 @@ public class VoIPFragment implements VoIPService.StateListener, NotificationCent
         buttonsLayout.addView(bottomSpeakerBtn);
         buttonsLayout.addView(bottomVideoBtn);
         buttonsLayout.addView(bottomMuteBtn);
+        bottomCaptureBtn = new VoIpSwitchLayout(context, backgroundProvider);
+        bottomCaptureBtn.setVisibility(View.GONE);
+        bottomCaptureBtn.setTranslationY(AndroidUtilities.dp(100));
+        bottomCaptureBtn.setScaleX(0f);
+        bottomCaptureBtn.setScaleY(0f);
+        bottomCaptureBtn.animate().setStartDelay(startDelay + 40).translationY(0).scaleY(1f).scaleX(1f).setDuration(250).start();
+        buttonsLayout.addView(bottomCaptureBtn);
         buttonsLayout.addView(bottomEndCallBtn);
 
         acceptDeclineView = new AcceptDeclineView(context);
@@ -2505,7 +2513,12 @@ public class VoIPFragment implements VoIPService.StateListener, NotificationCent
             bottomSpeakerBtn.setVisibility(View.GONE);
             bottomVideoBtn.setVisibility(View.GONE);
             bottomMuteBtn.setVisibility(View.GONE);
+            bottomCaptureBtn.setVisibility(View.GONE);
             bottomEndCallBtn.setVisibility(View.GONE);
+            final org.telegram.messenger.voip.InternalAudioCaptureManager captureManager = org.telegram.messenger.voip.InternalAudioCaptureManager.getInstance();
+            if (captureManager != null && captureManager.isCapturing()) {
+                captureManager.stopCapture();
+            }
             return;
         }
 
@@ -2545,6 +2558,7 @@ public class VoIPFragment implements VoIPService.StateListener, NotificationCent
             }
             setVideoAction(bottomVideoBtn, service, false);
             setMicrohoneAction(bottomMuteBtn, service, animated);
+            setCaptureAction(bottomCaptureBtn, service, animated);
 
             bottomEndCallBtn.setData(R.drawable.calls_decline, Color.WHITE, 0xFFF01D2C, LocaleController.getString("VoipEndCall2", R.string.VoipEndCall2), false, animated);
             bottomEndCallBtn.setOnClickListener(view -> {
@@ -2596,6 +2610,43 @@ public class VoIPFragment implements VoIPService.StateListener, NotificationCent
                 serviceInstance.setMicMute(micMute, false, true);
                 previousState = currentState;
                 updateViewState();
+            }
+        });
+    }
+
+    private void setCaptureAction(VoIpSwitchLayout bottomButton, VoIPService service, boolean animated) {
+        final org.telegram.messenger.voip.InternalAudioCaptureManager captureManager = org.telegram.messenger.voip.InternalAudioCaptureManager.getInstance();
+        if (captureManager == null) {
+            bottomButton.setVisibility(View.GONE);
+            return;
+        }
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            bottomButton.setVisibility(View.GONE);
+            return;
+        }
+        bottomButton.setType(VoIpSwitchLayout.Type.CAPTURE, captureManager.isCapturing() && captureManager.isMuteMicEnabled(), animated);
+        bottomButton.setOnBtnClickedListener(view -> {
+            AndroidUtilities.cancelRunOnUIThread(hideUIRunnable);
+            hideUiRunnableWaiting = false;
+            if (captureManager.isCapturing()) {
+                // Toggle between "Mic + Music" and "Music only"
+                boolean newMute = !captureManager.isMuteMicEnabled();
+                captureManager.setMuteMicEnabled(newMute);
+                bottomButton.setType(VoIpSwitchLayout.Type.CAPTURE, newMute, true);
+                return;
+            }
+            if (activity == null) {
+                return;
+            }
+            try {
+                android.media.projection.MediaProjectionManager projectionManager =
+                        (android.media.projection.MediaProjectionManager) activity.getSystemService(Context.MEDIA_PROJECTION_SERVICE);
+                if (projectionManager != null) {
+                    activity.startActivityForResult(projectionManager.createScreenCaptureIntent(),
+                            LaunchActivity.INTERNAL_AUDIO_CAPTURE_REQUEST_CODE);
+                }
+            } catch (Exception e) {
+                FileLog.e(e);
             }
         });
     }

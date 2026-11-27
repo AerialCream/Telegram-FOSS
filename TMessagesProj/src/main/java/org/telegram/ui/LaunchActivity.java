@@ -323,6 +323,8 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
 
     public static final int SCREEN_CAPTURE_REQUEST_CODE = 520;
 
+    public static final int INTERNAL_AUDIO_CAPTURE_REQUEST_CODE = 521;
+
     public static final int BLUETOOTH_CONNECT_TYPE = 0;
     private SparseIntArray requestedPermissions = new SparseIntArray();
     private int requsetPermissionsPointer = 5934;
@@ -6006,7 +6008,18 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             return;
         }
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == SCREEN_CAPTURE_REQUEST_CODE) {
+        if (requestCode == INTERNAL_AUDIO_CAPTURE_REQUEST_CODE) {
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                Intent serviceIntent = new Intent(this, org.telegram.messenger.voip.InternalAudioCaptureService.class);
+                serviceIntent.putExtra(org.telegram.messenger.voip.InternalAudioCaptureService.EXTRA_RESULT_CODE, resultCode);
+                serviceIntent.putExtra(org.telegram.messenger.voip.InternalAudioCaptureService.EXTRA_RESULT_DATA, data);
+                try {
+                    androidx.core.content.ContextCompat.startForegroundService(this, serviceIntent);
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
+        } else if (requestCode == SCREEN_CAPTURE_REQUEST_CODE) {
             if (resultCode == Activity.RESULT_OK) {
                 VoIPService service = VoIPService.getSharedInstance();
                 if (service != null) {

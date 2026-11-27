@@ -1,0 +1,48 @@
+name: Build Telegram-FOSS (AudioPlaybackCapture)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 21.4.7075529 and CMake
+        run: |
+          sdkmanager "ndk;21.4.7075529" "cmake;3.10.2.4988404" "build-tools;33.0.0" "platforms;android-33"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/21.4.7075529" >> $GITHUB_ENV
+
+      - name: Create API_KEYS
+        run: |
+          printf 'APP_ID=21724\nAPP_HASH=3e0cb5ef89cd0669383ee86428e6f2eb\n' > API_KEYS
+
+      - name: Grant execute permission
+        run: chmod +x gradlew
+
+      - name: Build debug APK
+        run: ./gradlew :TMessagesProj:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-FOSS-AudioCapture-debug
+          path: TMessagesProj/build/outputs/apk/debug/*.apk
+          if-no-files-found: error

@@ -36,6 +36,7 @@ public class VoIpSwitchLayout extends FrameLayout {
         VIDEO,
         BLUETOOTH,
         SPEAKER,
+        CAPTURE,
     }
 
     private final VoIPBackgroundProvider backgroundProvider;
@@ -98,6 +99,13 @@ public class VoIpSwitchLayout extends FrameLayout {
                 break;
             case SPEAKER:
                 newText = LocaleController.getString("VoipSpeaker", R.string.VoipSpeaker);
+                break;
+            case CAPTURE:
+                if (isSelectedState) {
+                    newText = LocaleController.getString("VoipCaptureMusicOnly", R.string.VoipCaptureMusicOnly);
+                } else {
+                    newText = LocaleController.getString("VoipCaptureMicMusic", R.string.VoipCaptureMicMusic);
+                }
                 break;
             default:
                 newText = "";
@@ -229,6 +237,14 @@ public class VoIpSwitchLayout extends FrameLayout {
                     attachNewButton(R.raw.bt_to_speaker, size, isSelected, newType);
                 } else if (this.type != Type.BLUETOOTH) {
                     attachBtToSpeaker(size);
+                }
+                break;
+            case CAPTURE:
+                if (this.type != Type.CAPTURE) {
+                    voIpButtonView.unSelectedIcon = new RLottieDrawable(R.raw.attach_music, "" + R.raw.attach_music, size, size, true, null);
+                    voIpButtonView.selectedIcon = new RLottieDrawable(R.raw.attach_music, "" + R.raw.attach_music, size, size, true, null);
+                    voIpButtonView.selectedIcon.setColorFilter(new PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.MULTIPLY));
+                    voIpButtonView.selectedIcon.setMasterParent(voIpButtonView);
                 }
                 break;
         }

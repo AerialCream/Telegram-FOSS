@@ -4397,6 +4397,8 @@
     <string name="VoipStartVideo">Start Video</string>
     <string name="VoipStopVideo">Stop Video</string>
     <string name="VoipSpeaker">Speaker</string>
+    <string name="VoipCaptureMicMusic">Mic + Music</string>
+    <string name="VoipCaptureMusicOnly">Music Only</string>
     <string name="VoipFlip">Flip</string>
     <string name="VoipSwitchToVideoCall">Switch to video call?</string>
     <string name="VoipSwitch">SWITCH</string>
