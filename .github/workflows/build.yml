@@ -47,6 +47,11 @@ jobs:
       - name: Grant execute permission
         run: chmod +x gradlew
 
+      - name: Fix gradle.properties for JDK 17
+        run: |
+          sed -i 's/-XX:MaxPermSize=[0-9]*m//g; s/-Xmx[0-9]*M/-Xmx4096M/g' gradle.properties
+          grep jvmargs gradle.properties
+
       - name: Build debug APK
         run: ./gradlew :TMessagesProj:assembleDebug --no-daemon --stacktrace
 
