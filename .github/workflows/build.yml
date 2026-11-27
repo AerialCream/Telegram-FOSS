@@ -22,13 +22,23 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install NDK 21.4.7075529 and CMake
+      - name: Install Android SDK / NDK / CMake
         run: |
-          sdkmanager "ndk;21.4.7075529" "cmake;3.10.2.4988404" "build-tools;33.0.0" "platforms;android-33"
-          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/21.4.7075529" >> $GITHUB_ENV
+          set -euo pipefail
+          SDK=$ANDROID_SDK_ROOT
+          mkdir -p "$SDK/cmdline-tools"
+          cd /tmp
+          curl -fsSL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip
+          unzip -q cmdtools.zip -d "$SDK/cmdline-tools"
+          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" \
+            "platforms;android-33" \
+            "build-tools;33.0.0" \
+            "ndk;21.4.7075529" \
+            "cmake;3.10.2.4988404"
+          echo "ANDROID_NDK_HOME=$SDK/ndk/21.4.7075529" >> $GITHUB_ENV
 
       - name: Create API_KEYS
         run: |
