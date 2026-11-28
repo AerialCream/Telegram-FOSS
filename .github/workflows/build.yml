@@ -53,11 +53,11 @@ jobs:
         run: ls -la TMessagesProj/src/main/jniLibs/arm64-v8a/
 
       - name: Build debug APK
-        run: ./gradlew :TMessagesProj:assembleDebug --no-daemon --stacktrace
+        run: ./gradlew :TMessagesProj_App:assembleAfatDebug --no-daemon --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Telegram-FOSS-AudioCapture-debug
-          path: TMessagesProj/build/outputs/apk/debug/*.apk
+          path: TMessagesProj_App/build/outputs/apk/afat/debug/*.apk
           if-no-files-found: error
