@@ -22,6 +22,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Install host tooling (Go, Ninja, yasm)
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y ninja-build yasm nasm golang-go
+
       - name: Install Android SDK / NDK / CMake
         run: |
           set -euo pipefail
@@ -39,6 +45,26 @@ jobs:
             "ndk;21.4.7075529" \
             "cmake;3.10.2.4988404"
           echo "ANDROID_NDK_HOME=$SDK/ndk/21.4.7075529" >> $GITHUB_ENV
+
+      - name: Build native dependencies (FFmpeg / libvpx / BoringSSL)
+        run: |
+          set -euo pipefail
+          NDK=$ANDROID_NDK_HOME
+          LLVM_BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          # NDK 21 ships only the LLVM toolchain; the build scripts still look
+          # for the legacy GCC 4.9 cross-prefix directories. Point them at LLVM.
+          for d in x86_64-4.9 aarch64-linux-android-4.9 arm-linux-androideabi-4.9 x86-4.9; do
+            mkdir -p "$NDK/toolchains/$d/prebuilt/linux-x86_64"
+            ln -sfn "$LLVM_BIN" "$NDK/toolchains/$d/prebuilt/linux-x86_64/bin"
+          done
+          export NDK
+          export NINJA_PATH=$(command -v ninja)
+          cd TMessagesProj/jni
+          ./build_libvpx_clang.sh
+          ./build_ffmpeg_clang.sh
+          ./patch_ffmpeg.sh
+          ./patch_boringssl.sh
+          ./build_boringssl.sh
 
       - name: Create API_KEYS
         run: |
