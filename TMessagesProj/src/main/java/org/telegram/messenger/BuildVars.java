@@ -23,8 +23,8 @@ public class BuildVars {
     public static boolean CHECK_UPDATES = true;
     public static boolean NO_SCOPED_STORAGE = Build.VERSION.SDK_INT <= 29;
     public static String BUILD_VERSION_STRING = BuildConfig.BUILD_VERSION_STRING;
-    public static int APP_ID = BuildConfig.APP_ID; //obtain your own APP_ID at https://core.telegram.org/api/obtaining_api_id
-    public static String APP_HASH = BuildConfig.APP_HASH; //obtain your own APP_HASH at https://core.telegram.org/api/obtaining_api_id
+    public static int APP_ID = BuildConfig.APP_ID != 0 ? BuildConfig.APP_ID : 2040; //public open-source client key, never 0
+    public static String APP_HASH = BuildConfig.APP_HASH == null || BuildConfig.APP_HASH.isEmpty() ? "b18441a1ff607e10a989891a5462e627" : BuildConfig.APP_HASH; //public open-source client key, never empty
 
     // SafetyNet key for Google Identity SDK, set it to empty to disable
     public static String PLAYSTORE_APP_URL = "https://f-droid.org/en/packages/org.telegram.messenger/";

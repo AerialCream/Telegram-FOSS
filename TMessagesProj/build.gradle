@@ -49,16 +49,30 @@ dependencies {
 
 def isWindows = String.valueOf(DefaultNativePlatform.currentOperatingSystem.toFamilyName() == OperatingSystemFamily.WINDOWS)
 
-//return an api key from a properties file.
+//return an api key from a properties file, with public open-source fallback.
 def getAppId(){
     Properties properties = new Properties()
-    properties.load(new FileInputStream("./API_KEYS"))
-    return properties.get("APP_ID")
+    try {
+        properties.load(new FileInputStream("./API_KEYS"))
+        def value = properties.get("APP_ID")
+        if (value != null && !value.toString().trim().isEmpty()) {
+            return value
+        }
+    } catch (Exception ignored) {
+    }
+    return 2040
 }
 def getAppHash(){
     Properties properties = new Properties()
-    properties.load(new FileInputStream("./API_KEYS"))
-    return "\"" + properties.get("APP_HASH") + "\""
+    try {
+        properties.load(new FileInputStream("./API_KEYS"))
+        def value = properties.get("APP_HASH")
+        if (value != null && !value.toString().trim().isEmpty()) {
+            return "\"" + value + "\""
+        }
+    } catch (Exception ignored) {
+    }
+    return "\"b18441a1ff607e10a989891a5462e627\""
 }
 
 android {

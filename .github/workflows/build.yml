@@ -39,7 +39,7 @@ jobs:
 
       - name: Create API_KEYS
         run: |
-          printf 'APP_ID=21724\nAPP_HASH=3e0cb5ef89cd0669383ee86428e6f2eb\n' > API_KEYS
+          printf 'APP_ID=2040\nAPP_HASH=b18441a1ff607e10a989891a5462e627\n' > API_KEYS
 
       - name: Grant execute permission
         run: chmod +x gradlew
