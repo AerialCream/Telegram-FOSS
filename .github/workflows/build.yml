@@ -8,12 +8,12 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
           fetch-depth: 0
 
       - name: Set up JDK 17
@@ -22,13 +22,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Install host tooling (Go, Ninja, yasm)
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y ninja-build yasm nasm golang-go
-
-      - name: Install Android SDK / NDK / CMake
+      - name: Install Android SDK
         run: |
           set -euo pipefail
           SDK=$ANDROID_SDK_ROOT
@@ -41,30 +35,7 @@ jobs:
           "$SDK/cmdline-tools/latest/bin/sdkmanager" \
             "platform-tools" \
             "platforms;android-33" \
-            "build-tools;33.0.0" \
-            "ndk;21.4.7075529" \
-            "cmake;3.10.2.4988404"
-          echo "ANDROID_NDK_HOME=$SDK/ndk/21.4.7075529" >> $GITHUB_ENV
-
-      - name: Build native dependencies (FFmpeg / libvpx / BoringSSL)
-        run: |
-          set -euo pipefail
-          NDK=$ANDROID_NDK_HOME
-          LLVM_BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
-          # NDK 21 ships only the LLVM toolchain; the build scripts still look
-          # for the legacy GCC 4.9 cross-prefix directories. Point them at LLVM.
-          for d in x86_64-4.9 aarch64-linux-android-4.9 arm-linux-androideabi-4.9 x86-4.9; do
-            mkdir -p "$NDK/toolchains/$d/prebuilt/linux-x86_64"
-            ln -sfn "$LLVM_BIN" "$NDK/toolchains/$d/prebuilt/linux-x86_64/bin"
-          done
-          export NDK
-          export NINJA_PATH=$(command -v ninja)
-          cd TMessagesProj/jni
-          ./build_libvpx_clang.sh
-          ./build_ffmpeg_clang.sh
-          ./patch_ffmpeg.sh
-          ./patch_boringssl.sh
-          ./build_boringssl.sh
+            "build-tools;33.0.0"
 
       - name: Create API_KEYS
         run: |
@@ -77,6 +48,9 @@ jobs:
         run: |
           sed -i 's/-XX:MaxPermSize=[0-9]*m//g; s/-Xmx[0-9]*M/-Xmx4096M/g' gradle.properties
           grep jvmargs gradle.properties
+
+      - name: Verify prebuilt native lib
+        run: ls -la TMessagesProj/src/main/jniLibs/arm64-v8a/
 
       - name: Build debug APK
         run: ./gradlew :TMessagesProj:assembleDebug --no-daemon --stacktrace
